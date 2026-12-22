@@ -1,0 +1,341 @@
+using GameLibraryManager.Domain;
+using GameLibraryManager.DTOs;
+using GameLibraryManager.Exceptions;
+using GameLibraryManager.Services;
+using GameLibraryManager.Strategies;
+
+namespace GameLibraryManager.UI;
+
+public class ConsoleUI
+{
+    private readonly GameService _games;
+    private readonly PlayerService _players;
+
+    public ConsoleUI(GameService games, PlayerService players)
+    {
+        _games = games;
+        _players = players;
+    }
+
+    public void Run()
+    {
+        while (true)
+        {
+            Console.Clear();
+            Console.WriteLine("=== GAME LIBRARY & PLAYER STATS MANAGER ===");
+            Console.WriteLine("1. Games menu");
+            Console.WriteLine("2. Players menu");
+            Console.WriteLine("0. Exit");
+            Console.Write("Select: ");
+            var choice = Console.ReadLine();
+
+            try
+            {
+                switch (choice)
+                {
+                    case "1": GamesMenu(); break;
+                    case "2": PlayersMenu(); break;
+                    case "0": return;
+                    default: Console.WriteLine("Invalid choice."); Pause(); break;
+                }
+            }
+            catch (AppException ex)
+            {
+                Console.WriteLine($"[ERROR] {ex.Message}");
+                Pause();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[UNEXPECTED] {ex.Message}");
+                Pause();
+            }
+        }
+    }
+
+    private void GamesMenu()
+    {
+        while (true)
+        {
+            Console.Clear();
+            Console.WriteLine("--- GAMES ---");
+            Console.WriteLine("1. List games");
+            Console.WriteLine("2. Add game");
+            Console.WriteLine("3. Update game");
+            Console.WriteLine("4. Delete game");
+            Console.WriteLine("5. Search games");
+            Console.WriteLine("6. Sort games");
+            Console.WriteLine("0. Back");
+            Console.Write("Select: ");
+            var choice = Console.ReadLine();
+
+            try
+            {
+                switch (choice)
+                {
+                    case "1": ListGames(); break;
+                    case "2": AddGame(); break;
+                    case "3": UpdateGame(); break;
+                    case "4": DeleteGame(); break;
+                    case "5": SearchGames(); break;
+                    case "6": SortGames(); break;
+                    case "0": return;
+                    default: Console.WriteLine("Invalid choice."); break;
+                }
+            }
+            catch (AppException ex)
+            {
+                Console.WriteLine($"[ERROR] {ex.Message}");
+            }
+            Pause();
+        }
+    }
+
+    private void ListGames()
+    {
+        var games = _games.GetAll();
+        if (games.Count == 0) { Console.WriteLine("No games."); return; }
+        foreach (var g in games) Console.WriteLine(g);
+    }
+
+    private void AddGame()
+    {
+        Console.Write("Title: ");
+        var title = Console.ReadLine() ?? "";
+        Console.Write("Genre: ");
+        var genre = Console.ReadLine() ?? "";
+        Console.Write("Release year: ");
+        var yearStr = Console.ReadLine() ?? "";
+        if (!int.TryParse(yearStr, out var year))
+            throw new ValidationException("Year must be numeric.");
+        Console.Write("Rating (0-10): ");
+        var ratingStr = Console.ReadLine() ?? "";
+        if (!double.TryParse(ratingStr, out var rating))
+            throw new ValidationException("Rating must be numeric.");
+        Console.Write("Developer: ");
+        var dev = Console.ReadLine() ?? "";
+
+        var game = _games.Add(new GameDto(title, genre, year, rating, dev));
+        Console.WriteLine($"Added: {game}");
+    }
+
+    private void UpdateGame()
+    {
+        Console.Write("Game id (Guid): ");
+        if (!Guid.TryParse(Console.ReadLine(), out var id))
+            throw new ValidationException("Invalid Guid.");
+        var existing = _games.GetAll().FirstOrDefault(g => g.Id == id)
+                       ?? throw new EntityNotFoundException("Game", id);
+
+        Console.Write($"Title [{existing.Title}]: ");
+        var title = Console.ReadLine();
+        if (string.IsNullOrWhiteSpace(title)) title = existing.Title;
+
+        Console.Write($"Genre [{existing.Genre}]: ");
+        var genre = Console.ReadLine();
+        if (string.IsNullOrWhiteSpace(genre)) genre = existing.Genre;
+
+        Console.Write($"Release year [{existing.ReleaseYear}]: ");
+        var yearStr = Console.ReadLine();
+        var year = string.IsNullOrWhiteSpace(yearStr)
+            ? existing.ReleaseYear
+            : int.Parse(yearStr);
+
+        Console.Write($"Rating [{existing.Rating}]: ");
+        var ratingStr = Console.ReadLine();
+        var rating = string.IsNullOrWhiteSpace(ratingStr)
+            ? existing.Rating
+            : double.Parse(ratingStr);
+
+        Console.Write($"Developer [{existing.Developer}]: ");
+        var dev = Console.ReadLine();
+        if (string.IsNullOrWhiteSpace(dev)) dev = existing.Developer;
+
+        var updated = _games.Update(new GameDto(title!, genre!, year, rating, dev!, id));
+        Console.WriteLine($"Updated: {updated}");
+    }
+
+    private void DeleteGame()
+    {
+        Console.Write("Game id (Guid): ");
+        if (!Guid.TryParse(Console.ReadLine(), out var id))
+            throw new ValidationException("Invalid Guid.");
+        _games.Delete(id);
+        Console.WriteLine("Deleted.");
+    }
+
+    private void SearchGames()
+    {
+        Console.WriteLine("1. Search by title");
+        Console.WriteLine("2. Search by genre");
+        Console.Write("Choice: ");
+        var c = Console.ReadLine();
+        Console.Write("Query: ");
+        var query = Console.ReadLine() ?? "";
+
+        ISearchStrategy<Game> strategy = c switch
+        {
+            "1" => new GameTitleSearch(),
+            "2" => new GameGenreSearch(),
+            _ => throw new ValidationException("Invalid search option.")
+        };
+
+        var results = _games.Search(query, strategy).ToList();
+        if (results.Count == 0) { Console.WriteLine("No matches."); return; }
+        foreach (var g in results) Console.WriteLine(g);
+    }
+
+    private void SortGames()
+    {
+        Console.WriteLine("1. Title A->Z");
+        Console.WriteLine("2. Rating high->low");
+        Console.Write("Choice: ");
+        var c = Console.ReadLine();
+
+        ISortStrategy<Game> strategy = c switch
+        {
+            "1" => new GameTitleAscSort(),
+            "2" => new GameRatingDescSort(),
+            _ => throw new ValidationException("Invalid sort option.")
+        };
+
+        foreach (var g in _games.Sort(strategy)) Console.WriteLine(g);
+    }
+
+    private void PlayersMenu()
+    {
+        while (true)
+        {
+            Console.Clear();
+            Console.WriteLine("--- PLAYERS ---");
+            Console.WriteLine("1. List players");
+            Console.WriteLine("2. Add player");
+            Console.WriteLine("3. Update player");
+            Console.WriteLine("4. Delete player");
+            Console.WriteLine("5. Search players");
+            Console.WriteLine("6. Sort players");
+            Console.WriteLine("0. Back");
+            Console.Write("Select: ");
+            var choice = Console.ReadLine();
+
+            try
+            {
+                switch (choice)
+                {
+                    case "1": ListPlayers(); break;
+                    case "2": AddPlayer(); break;
+                    case "3": UpdatePlayer(); break;
+                    case "4": DeletePlayer(); break;
+                    case "5": SearchPlayers(); break;
+                    case "6": SortPlayers(); break;
+                    case "0": return;
+                    default: Console.WriteLine("Invalid choice."); break;
+                }
+            }
+            catch (AppException ex)
+            {
+                Console.WriteLine($"[ERROR] {ex.Message}");
+            }
+            Pause();
+        }
+    }
+
+    private void ListPlayers()
+    {
+        var players = _players.GetAll();
+        if (players.Count == 0) { Console.WriteLine("No players."); return; }
+        foreach (var p in players) Console.WriteLine(p);
+    }
+
+    private void AddPlayer()
+    {
+        Console.Write("Name: ");
+        var name = Console.ReadLine() ?? "";
+        Console.Write("Email: ");
+        var email = Console.ReadLine() ?? "";
+        Console.Write("Level: ");
+        if (!int.TryParse(Console.ReadLine(), out var level))
+            throw new ValidationException("Level must be numeric.");
+
+        var player = _players.Add(new PlayerDto(name, email, level));
+        Console.WriteLine($"Added: {player}");
+    }
+
+    private void UpdatePlayer()
+    {
+        Console.Write("Player id (Guid): ");
+        if (!Guid.TryParse(Console.ReadLine(), out var id))
+            throw new ValidationException("Invalid Guid.");
+        var existing = _players.GetAll().FirstOrDefault(p => p.Id == id)
+                       ?? throw new EntityNotFoundException("Player", id);
+
+        Console.Write($"Name [{existing.Name}]: ");
+        var name = Console.ReadLine();
+        if (string.IsNullOrWhiteSpace(name)) name = existing.Name;
+
+        Console.Write($"Email [{existing.Email}]: ");
+        var email = Console.ReadLine();
+        if (string.IsNullOrWhiteSpace(email)) email = existing.Email;
+
+        Console.Write($"Level [{existing.Level}]: ");
+        var levelStr = Console.ReadLine();
+        var level = string.IsNullOrWhiteSpace(levelStr)
+            ? existing.Level
+            : int.Parse(levelStr);
+
+        var updated = _players.Update(new PlayerDto(name!, email!, level, id));
+        Console.WriteLine($"Updated: {updated}");
+    }
+
+    private void DeletePlayer()
+    {
+        Console.Write("Player id (Guid): ");
+        if (!Guid.TryParse(Console.ReadLine(), out var id))
+            throw new ValidationException("Invalid Guid.");
+        _players.Delete(id);
+        Console.WriteLine("Deleted.");
+    }
+
+    private void SearchPlayers()
+    {
+        Console.WriteLine("1. Search by name");
+        Console.WriteLine("2. Search by minimum level");
+        Console.Write("Choice: ");
+        var c = Console.ReadLine();
+        Console.Write("Query: ");
+        var query = Console.ReadLine() ?? "";
+
+        ISearchStrategy<Player> strategy = c switch
+        {
+            "1" => new PlayerNameSearch(),
+            "2" => new PlayerMinLevelSearch(),
+            _ => throw new ValidationException("Invalid search option.")
+        };
+
+        var results = _players.Search(query, strategy).ToList();
+        if (results.Count == 0) { Console.WriteLine("No matches."); return; }
+        foreach (var p in results) Console.WriteLine(p);
+    }
+
+    private void SortPlayers()
+    {
+        Console.WriteLine("1. Name A->Z");
+        Console.WriteLine("2. Level high->low");
+        Console.Write("Choice: ");
+        var c = Console.ReadLine();
+
+        ISortStrategy<Player> strategy = c switch
+        {
+            "1" => new PlayerNameAscSort(),
+            "2" => new PlayerLevelDescSort(),
+            _ => throw new ValidationException("Invalid sort option.")
+        };
+
+        foreach (var p in _players.Sort(strategy)) Console.WriteLine(p);
+    }
+
+    private static void Pause()
+    {
+        Console.WriteLine("Press any key...");
+        Console.ReadKey(true);
+    }
+}
