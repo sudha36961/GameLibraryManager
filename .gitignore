@@ -3,3 +3,6 @@ obj/
 .vs/
 *.user
 app.log
+.DS_Store
+**/.DS_Store
+.vscode/
