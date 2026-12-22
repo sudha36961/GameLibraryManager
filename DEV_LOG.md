@@ -26,3 +26,8 @@
 - Added validation: hours must be positive, score cannot be negative, player/game must exist
 - Wrote 3 unit tests for PlayerStatService
 - All 15 tests pass
+
+## 2025-12-23 (Day 3 cont.) — 0.5h
+- Removed # prefix from ID display in Game, Player, PlayerStat ToString()
+- Cleaned repo: removed .DS_Store and duplicate solution files from git
+- Verified build and 19/19 tests passing
