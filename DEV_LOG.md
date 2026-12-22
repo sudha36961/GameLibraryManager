@@ -1,0 +1,28 @@
+# Development Log — Game Library & Player Stats Manager
+
+## 2025-12-22 (Day 1) — 3h
+- Set up .NET solution and two projects (console app + xUnit test project)
+- Created folder structure (Domain, DTOs, Services, Repositories, Strategies, Factories, Utilities, UI)
+- Implemented domain models: Game, Player, PlayerStat
+- Implemented DTOs: GameDto, PlayerDto
+- Implemented custom exception hierarchy
+- Implemented generic JSON repository (JsonRepository<T>)
+- Implemented Strategy pattern for search and sort (8 strategy classes)
+- Implemented EntityFactory with validation
+- Implemented GameService and PlayerService
+- Implemented AppLogger singleton
+- Implemented ConsoleUI with full menu system
+- Wired dependencies in Program.cs
+- Build succeeded on .NET 10
+
+## 2025-12-22 (Day 1 cont.) — 1.5h
+- Wrote 12 unit tests (xUnit)
+- All 12 tests pass
+- Added UML class diagram (UML_DIAGRAM.md)
+- Verified app end-to-end: add game -> search -> sort -> add player -> exit -> restart -> data persisted
+
+## 2025-12-23 (Day 2) — 1.5h
+- Added PlayerStatService for recording play sessions (hours played, score)
+- Added validation: hours must be positive, score cannot be negative, player/game must exist
+- Wrote 3 unit tests for PlayerStatService
+- All 15 tests pass
