@@ -13,7 +13,7 @@ public class ValidationException : AppException
 
 public class EntityNotFoundException : AppException
 {
-    public EntityNotFoundException(string entity, Guid id)
+    public EntityNotFoundException(string entity, int id)
         : base($"{entity} with id '{id}' was not found.") { }
 }
 

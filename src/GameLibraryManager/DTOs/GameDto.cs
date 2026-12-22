@@ -6,4 +6,4 @@ public record GameDto(
     int ReleaseYear,
     double Rating,
     string Developer,
-    Guid? Id = null);
+    int? Id = null);

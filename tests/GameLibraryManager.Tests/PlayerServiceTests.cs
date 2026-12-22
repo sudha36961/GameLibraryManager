@@ -20,7 +20,7 @@ public class PlayerServiceTests
     {
         var service = CreateService(out var file);
         var result = service.Add(new PlayerDto("Alice", "alice@example.com", 5));
-        Assert.NotEqual(Guid.Empty, result.Id);
+        Assert.True(result.Id > 0);
         Assert.Equal("Alice", result.Name);
         File.Delete(file);
     }

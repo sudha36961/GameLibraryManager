@@ -4,10 +4,13 @@ using GameLibraryManager.Services;
 using GameLibraryManager.UI;
 
 var dataDir = Path.Combine(AppContext.BaseDirectory, "data");
-var gameService = new GameService(
-    new JsonRepository<Game>(Path.Combine(dataDir, "games.json")));
-var playerService = new PlayerService(
-    new JsonRepository<Player>(Path.Combine(dataDir, "players.json")));
+var gamesRepo = new JsonRepository<Game>(Path.Combine(dataDir, "games.json"));
+var playersRepo = new JsonRepository<Player>(Path.Combine(dataDir, "players.json"));
+var statsRepo = new JsonRepository<PlayerStat>(Path.Combine(dataDir, "playerstats.json"));
 
-var ui = new ConsoleUI(gameService, playerService);
+var gameService = new GameService(gamesRepo);
+var playerService = new PlayerService(playersRepo);
+var statService = new PlayerStatService(statsRepo, playersRepo, gamesRepo);
+
+var ui = new ConsoleUI(gameService, playerService, statService);
 ui.Run();

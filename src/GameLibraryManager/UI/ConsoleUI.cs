@@ -10,11 +10,11 @@ public class ConsoleUI
 {
     private readonly GameService _games;
     private readonly PlayerService _players;
+    private readonly PlayerStatService _stats;
 
-    public ConsoleUI(GameService games, PlayerService players)
+    public ConsoleUI(GameService games, PlayerService players, PlayerStatService stats)
     {
-        _games = games;
-        _players = players;
+        _games = games; _players = players; _stats = stats;
     }
 
     public void Run()
@@ -25,6 +25,7 @@ public class ConsoleUI
             Console.WriteLine("=== GAME LIBRARY & PLAYER STATS MANAGER ===");
             Console.WriteLine("1. Games menu");
             Console.WriteLine("2. Players menu");
+            Console.WriteLine("3. Play sessions menu");
             Console.WriteLine("0. Exit");
             Console.Write("Select: ");
             var choice = Console.ReadLine();
@@ -35,20 +36,13 @@ public class ConsoleUI
                 {
                     case "1": GamesMenu(); break;
                     case "2": PlayersMenu(); break;
+                    case "3": PlaySessionsMenu(); break;
                     case "0": return;
                     default: Console.WriteLine("Invalid choice."); Pause(); break;
                 }
             }
-            catch (AppException ex)
-            {
-                Console.WriteLine($"[ERROR] {ex.Message}");
-                Pause();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[UNEXPECTED] {ex.Message}");
-                Pause();
-            }
+            catch (AppException ex) { Console.WriteLine($"[ERROR] {ex.Message}"); Pause(); }
+            catch (Exception ex) { Console.WriteLine($"[UNEXPECTED] {ex.Message}"); Pause(); }
         }
     }
 
@@ -82,10 +76,7 @@ public class ConsoleUI
                     default: Console.WriteLine("Invalid choice."); break;
                 }
             }
-            catch (AppException ex)
-            {
-                Console.WriteLine($"[ERROR] {ex.Message}");
-            }
+            catch (AppException ex) { Console.WriteLine($"[ERROR] {ex.Message}"); }
             Pause();
         }
     }
@@ -99,20 +90,13 @@ public class ConsoleUI
 
     private void AddGame()
     {
-        Console.Write("Title: ");
-        var title = Console.ReadLine() ?? "";
-        Console.Write("Genre: ");
-        var genre = Console.ReadLine() ?? "";
+        Console.Write("Title: "); var title = Console.ReadLine() ?? "";
+        Console.Write("Genre: "); var genre = Console.ReadLine() ?? "";
         Console.Write("Release year: ");
-        var yearStr = Console.ReadLine() ?? "";
-        if (!int.TryParse(yearStr, out var year))
-            throw new ValidationException("Year must be numeric.");
+        if (!int.TryParse(Console.ReadLine(), out var year)) throw new ValidationException("Year must be numeric.");
         Console.Write("Rating (0-10): ");
-        var ratingStr = Console.ReadLine() ?? "";
-        if (!double.TryParse(ratingStr, out var rating))
-            throw new ValidationException("Rating must be numeric.");
-        Console.Write("Developer: ");
-        var dev = Console.ReadLine() ?? "";
+        if (!double.TryParse(Console.ReadLine(), out var rating)) throw new ValidationException("Rating must be numeric.");
+        Console.Write("Developer: "); var dev = Console.ReadLine() ?? "";
 
         var game = _games.Add(new GameDto(title, genre, year, rating, dev));
         Console.WriteLine($"Added: {game}");
@@ -120,34 +104,20 @@ public class ConsoleUI
 
     private void UpdateGame()
     {
-        Console.Write("Game id (Guid): ");
-        if (!Guid.TryParse(Console.ReadLine(), out var id))
-            throw new ValidationException("Invalid Guid.");
+        Console.Write("Game id: ");
+        if (!int.TryParse(Console.ReadLine(), out var id)) throw new ValidationException("Invalid id.");
         var existing = _games.GetAll().FirstOrDefault(g => g.Id == id)
                        ?? throw new EntityNotFoundException("Game", id);
 
-        Console.Write($"Title [{existing.Title}]: ");
-        var title = Console.ReadLine();
+        Console.Write($"Title [{existing.Title}]: "); var title = Console.ReadLine();
         if (string.IsNullOrWhiteSpace(title)) title = existing.Title;
-
-        Console.Write($"Genre [{existing.Genre}]: ");
-        var genre = Console.ReadLine();
+        Console.Write($"Genre [{existing.Genre}]: "); var genre = Console.ReadLine();
         if (string.IsNullOrWhiteSpace(genre)) genre = existing.Genre;
-
-        Console.Write($"Release year [{existing.ReleaseYear}]: ");
-        var yearStr = Console.ReadLine();
-        var year = string.IsNullOrWhiteSpace(yearStr)
-            ? existing.ReleaseYear
-            : int.Parse(yearStr);
-
-        Console.Write($"Rating [{existing.Rating}]: ");
-        var ratingStr = Console.ReadLine();
-        var rating = string.IsNullOrWhiteSpace(ratingStr)
-            ? existing.Rating
-            : double.Parse(ratingStr);
-
-        Console.Write($"Developer [{existing.Developer}]: ");
-        var dev = Console.ReadLine();
+        Console.Write($"Release year [{existing.ReleaseYear}]: "); var yearStr = Console.ReadLine();
+        var year = string.IsNullOrWhiteSpace(yearStr) ? existing.ReleaseYear : int.Parse(yearStr);
+        Console.Write($"Rating [{existing.Rating}]: "); var ratingStr = Console.ReadLine();
+        var rating = string.IsNullOrWhiteSpace(ratingStr) ? existing.Rating : double.Parse(ratingStr);
+        Console.Write($"Developer [{existing.Developer}]: "); var dev = Console.ReadLine();
         if (string.IsNullOrWhiteSpace(dev)) dev = existing.Developer;
 
         var updated = _games.Update(new GameDto(title!, genre!, year, rating, dev!, id));
@@ -156,9 +126,8 @@ public class ConsoleUI
 
     private void DeleteGame()
     {
-        Console.Write("Game id (Guid): ");
-        if (!Guid.TryParse(Console.ReadLine(), out var id))
-            throw new ValidationException("Invalid Guid.");
+        Console.Write("Game id: ");
+        if (!int.TryParse(Console.ReadLine(), out var id)) throw new ValidationException("Invalid id.");
         _games.Delete(id);
         Console.WriteLine("Deleted.");
     }
@@ -167,10 +136,8 @@ public class ConsoleUI
     {
         Console.WriteLine("1. Search by title");
         Console.WriteLine("2. Search by genre");
-        Console.Write("Choice: ");
-        var c = Console.ReadLine();
-        Console.Write("Query: ");
-        var query = Console.ReadLine() ?? "";
+        Console.Write("Choice: "); var c = Console.ReadLine();
+        Console.Write("Query: "); var query = Console.ReadLine() ?? "";
 
         ISearchStrategy<Game> strategy = c switch
         {
@@ -178,7 +145,6 @@ public class ConsoleUI
             "2" => new GameGenreSearch(),
             _ => throw new ValidationException("Invalid search option.")
         };
-
         var results = _games.Search(query, strategy).ToList();
         if (results.Count == 0) { Console.WriteLine("No matches."); return; }
         foreach (var g in results) Console.WriteLine(g);
@@ -186,18 +152,15 @@ public class ConsoleUI
 
     private void SortGames()
     {
-        Console.WriteLine("1. Title A->Z");
-        Console.WriteLine("2. Rating high->low");
-        Console.Write("Choice: ");
-        var c = Console.ReadLine();
-
+        Console.WriteLine("1. Title A→Z");
+        Console.WriteLine("2. Rating high→low");
+        Console.Write("Choice: "); var c = Console.ReadLine();
         ISortStrategy<Game> strategy = c switch
         {
             "1" => new GameTitleAscSort(),
             "2" => new GameRatingDescSort(),
             _ => throw new ValidationException("Invalid sort option.")
         };
-
         foreach (var g in _games.Sort(strategy)) Console.WriteLine(g);
     }
 
@@ -231,10 +194,7 @@ public class ConsoleUI
                     default: Console.WriteLine("Invalid choice."); break;
                 }
             }
-            catch (AppException ex)
-            {
-                Console.WriteLine($"[ERROR] {ex.Message}");
-            }
+            catch (AppException ex) { Console.WriteLine($"[ERROR] {ex.Message}"); }
             Pause();
         }
     }
@@ -248,39 +208,27 @@ public class ConsoleUI
 
     private void AddPlayer()
     {
-        Console.Write("Name: ");
-        var name = Console.ReadLine() ?? "";
-        Console.Write("Email: ");
-        var email = Console.ReadLine() ?? "";
+        Console.Write("Name: "); var name = Console.ReadLine() ?? "";
+        Console.Write("Email: "); var email = Console.ReadLine() ?? "";
         Console.Write("Level: ");
-        if (!int.TryParse(Console.ReadLine(), out var level))
-            throw new ValidationException("Level must be numeric.");
-
+        if (!int.TryParse(Console.ReadLine(), out var level)) throw new ValidationException("Level must be numeric.");
         var player = _players.Add(new PlayerDto(name, email, level));
         Console.WriteLine($"Added: {player}");
     }
 
     private void UpdatePlayer()
     {
-        Console.Write("Player id (Guid): ");
-        if (!Guid.TryParse(Console.ReadLine(), out var id))
-            throw new ValidationException("Invalid Guid.");
+        Console.Write("Player id: ");
+        if (!int.TryParse(Console.ReadLine(), out var id)) throw new ValidationException("Invalid id.");
         var existing = _players.GetAll().FirstOrDefault(p => p.Id == id)
                        ?? throw new EntityNotFoundException("Player", id);
 
-        Console.Write($"Name [{existing.Name}]: ");
-        var name = Console.ReadLine();
+        Console.Write($"Name [{existing.Name}]: "); var name = Console.ReadLine();
         if (string.IsNullOrWhiteSpace(name)) name = existing.Name;
-
-        Console.Write($"Email [{existing.Email}]: ");
-        var email = Console.ReadLine();
+        Console.Write($"Email [{existing.Email}]: "); var email = Console.ReadLine();
         if (string.IsNullOrWhiteSpace(email)) email = existing.Email;
-
-        Console.Write($"Level [{existing.Level}]: ");
-        var levelStr = Console.ReadLine();
-        var level = string.IsNullOrWhiteSpace(levelStr)
-            ? existing.Level
-            : int.Parse(levelStr);
+        Console.Write($"Level [{existing.Level}]: "); var levelStr = Console.ReadLine();
+        var level = string.IsNullOrWhiteSpace(levelStr) ? existing.Level : int.Parse(levelStr);
 
         var updated = _players.Update(new PlayerDto(name!, email!, level, id));
         Console.WriteLine($"Updated: {updated}");
@@ -288,9 +236,8 @@ public class ConsoleUI
 
     private void DeletePlayer()
     {
-        Console.Write("Player id (Guid): ");
-        if (!Guid.TryParse(Console.ReadLine(), out var id))
-            throw new ValidationException("Invalid Guid.");
+        Console.Write("Player id: ");
+        if (!int.TryParse(Console.ReadLine(), out var id)) throw new ValidationException("Invalid id.");
         _players.Delete(id);
         Console.WriteLine("Deleted.");
     }
@@ -299,18 +246,14 @@ public class ConsoleUI
     {
         Console.WriteLine("1. Search by name");
         Console.WriteLine("2. Search by minimum level");
-        Console.Write("Choice: ");
-        var c = Console.ReadLine();
-        Console.Write("Query: ");
-        var query = Console.ReadLine() ?? "";
-
+        Console.Write("Choice: "); var c = Console.ReadLine();
+        Console.Write("Query: "); var query = Console.ReadLine() ?? "";
         ISearchStrategy<Player> strategy = c switch
         {
             "1" => new PlayerNameSearch(),
             "2" => new PlayerMinLevelSearch(),
             _ => throw new ValidationException("Invalid search option.")
         };
-
         var results = _players.Search(query, strategy).ToList();
         if (results.Count == 0) { Console.WriteLine("No matches."); return; }
         foreach (var p in results) Console.WriteLine(p);
@@ -318,19 +261,75 @@ public class ConsoleUI
 
     private void SortPlayers()
     {
-        Console.WriteLine("1. Name A->Z");
-        Console.WriteLine("2. Level high->low");
-        Console.Write("Choice: ");
-        var c = Console.ReadLine();
-
+        Console.WriteLine("1. Name A→Z");
+        Console.WriteLine("2. Level high→low");
+        Console.Write("Choice: "); var c = Console.ReadLine();
         ISortStrategy<Player> strategy = c switch
         {
             "1" => new PlayerNameAscSort(),
             "2" => new PlayerLevelDescSort(),
             _ => throw new ValidationException("Invalid sort option.")
         };
-
         foreach (var p in _players.Sort(strategy)) Console.WriteLine(p);
+    }
+
+    private void PlaySessionsMenu()
+    {
+        while (true)
+        {
+            Console.Clear();
+            Console.WriteLine("--- PLAY SESSIONS ---");
+            Console.WriteLine("1. Record a play session");
+            Console.WriteLine("2. List all sessions");
+            Console.WriteLine("3. Sessions for a player");
+            Console.WriteLine("0. Back");
+            Console.Write("Select: ");
+            var choice = Console.ReadLine();
+
+            try
+            {
+                switch (choice)
+                {
+                    case "1": RecordSession(); break;
+                    case "2": ListSessions(); break;
+                    case "3": SessionsByPlayer(); break;
+                    case "0": return;
+                    default: Console.WriteLine("Invalid choice."); break;
+                }
+            }
+            catch (AppException ex) { Console.WriteLine($"[ERROR] {ex.Message}"); }
+            Pause();
+        }
+    }
+
+    private void RecordSession()
+    {
+        Console.Write("Player id: ");
+        if (!int.TryParse(Console.ReadLine(), out var playerId)) throw new ValidationException("Invalid id.");
+        Console.Write("Game id: ");
+        if (!int.TryParse(Console.ReadLine(), out var gameId)) throw new ValidationException("Invalid id.");
+        Console.Write("Hours played: ");
+        if (!double.TryParse(Console.ReadLine(), out var hours)) throw new ValidationException("Hours must be numeric.");
+        Console.Write("Score: ");
+        if (!int.TryParse(Console.ReadLine(), out var score)) throw new ValidationException("Score must be an integer.");
+        var stat = _stats.Record(playerId, gameId, hours, score);
+        Console.WriteLine($"Recorded: {stat}");
+    }
+
+    private void ListSessions()
+    {
+        var all = _stats.GetAll();
+        if (all.Count == 0) { Console.WriteLine("No sessions."); return; }
+        foreach (var s in all) Console.WriteLine(s);
+    }
+
+    private void SessionsByPlayer()
+    {
+        Console.Write("Player id: ");
+        if (!int.TryParse(Console.ReadLine(), out var playerId)) throw new ValidationException("Invalid id.");
+        var list = _stats.GetByPlayer(playerId).ToList();
+        if (list.Count == 0) { Console.WriteLine("No sessions for that player."); return; }
+        foreach (var s in list) Console.WriteLine(s);
     }
 
     private static void Pause()

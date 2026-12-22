@@ -21,15 +21,18 @@ public class JsonRepository<T> : IRepository<T> where T : class
 
     public IReadOnlyList<T> GetAll() => _items.AsReadOnly();
 
-    public T? GetById(Guid id)
+    public T? GetById(int id)
     {
         var prop = typeof(T).GetProperty("Id");
         if (prop is null) return null;
-        return _items.FirstOrDefault(x => (Guid)prop.GetValue(x)! == id);
+        return _items.FirstOrDefault(x => (int)prop.GetValue(x)! == id);
     }
 
     public void Add(T entity)
     {
+        var idProp = typeof(T).GetProperty("Id")!;
+        int nextId = _items.Count == 0 ? 1 : _items.Max(x => (int)idProp.GetValue(x)!) + 1;
+        idProp.SetValue(entity, nextId);
         _items.Add(entity);
         SaveToFile();
     }
@@ -37,8 +40,8 @@ public class JsonRepository<T> : IRepository<T> where T : class
     public void Update(T entity)
     {
         var idProp = typeof(T).GetProperty("Id")!;
-        var id = (Guid)idProp.GetValue(entity)!;
-        var index = _items.FindIndex(x => (Guid)idProp.GetValue(x)! == id);
+        var id = (int)idProp.GetValue(entity)!;
+        var index = _items.FindIndex(x => (int)idProp.GetValue(x)! == id);
         if (index < 0)
             throw new EntityNotFoundException(typeof(T).Name, id);
 
@@ -46,10 +49,10 @@ public class JsonRepository<T> : IRepository<T> where T : class
         SaveToFile();
     }
 
-    public void Delete(Guid id)
+    public void Delete(int id)
     {
         var idProp = typeof(T).GetProperty("Id")!;
-        var index = _items.FindIndex(x => (Guid)idProp.GetValue(x)! == id);
+        var index = _items.FindIndex(x => (int)idProp.GetValue(x)! == id);
         if (index < 0)
             throw new EntityNotFoundException(typeof(T).Name, id);
 
@@ -63,8 +66,7 @@ public class JsonRepository<T> : IRepository<T> where T : class
         try
         {
             var json = File.ReadAllText(_filePath);
-            return JsonSerializer.Deserialize<List<T>>(json, _options)
-                   ?? new List<T>();
+            return JsonSerializer.Deserialize<List<T>>(json, _options) ?? new List<T>();
         }
         catch (JsonException ex)
         {
@@ -76,7 +78,6 @@ public class JsonRepository<T> : IRepository<T> where T : class
     {
         var dir = Path.GetDirectoryName(_filePath);
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-
         var json = JsonSerializer.Serialize(_items, _options);
         File.WriteAllText(_filePath, json);
     }

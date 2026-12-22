@@ -33,8 +33,7 @@ public class PlayerStatServiceTests
         var playerRepo = new JsonRepository<Player>(Path.Combine(Path.GetTempPath(), $"players_{Guid.NewGuid():N}.json"));
         var gameRepo = new JsonRepository<Game>(Path.Combine(Path.GetTempPath(), $"games_{Guid.NewGuid():N}.json"));
         var service = new PlayerStatService(statRepo, playerRepo, gameRepo);
-
-        Assert.Throws<EntityNotFoundException>(() => service.Record(Guid.NewGuid(), Guid.NewGuid(), 1, 10));
+        Assert.Throws<EntityNotFoundException>(() => service.Record(999, 999, 1, 10));
     }
 
     [Fact]
@@ -47,7 +46,6 @@ public class PlayerStatServiceTests
         var game = new Game { Title = "Hades", Genre = "Roguelike", ReleaseYear = 2020, Rating = 9.5, Developer = "Supergiant" };
         playerRepo.Add(player);
         gameRepo.Add(game);
-
         var service = new PlayerStatService(statRepo, playerRepo, gameRepo);
         Assert.Throws<ValidationException>(() => service.Record(player.Id, game.Id, -1, 10));
     }

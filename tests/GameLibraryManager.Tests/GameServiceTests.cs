@@ -21,7 +21,7 @@ public class GameServiceTests
         var service = CreateService(out var file);
         var dto = new GameDto("Hades", "Roguelike", 2020, 9.5, "Supergiant");
         var result = service.Add(dto);
-        Assert.NotEqual(Guid.Empty, result.Id);
+        Assert.True(result.Id > 0);
         Assert.Equal("Hades", result.Title);
         File.Delete(file);
     }
@@ -55,7 +55,7 @@ public class GameServiceTests
     public void Update_NonExistingId_ThrowsEntityNotFoundException()
     {
         var service = CreateService(out var file);
-        var dto = new GameDto("X", "Y", 2020, 5, "Z", Guid.NewGuid());
+        var dto = new GameDto("X", "Y", 2020, 5, "Z", 999);
         Assert.Throws<EntityNotFoundException>(() => service.Update(dto));
         File.Delete(file);
     }
