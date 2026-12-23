@@ -134,8 +134,9 @@ public class ConsoleUI
 
     private void SearchGames()
     {
-        Console.WriteLine("1. Search by title");
-        Console.WriteLine("2. Search by genre");
+        Console.WriteLine("1. Search by title (LINQ)");
+        Console.WriteLine("2. Search by genre (LINQ)");
+        Console.WriteLine("3. Search by title (manual linear search)");
         Console.Write("Choice: "); var c = Console.ReadLine();
         Console.Write("Query: "); var query = Console.ReadLine() ?? "";
 
@@ -143,6 +144,7 @@ public class ConsoleUI
         {
             "1" => new GameTitleSearch(),
             "2" => new GameGenreSearch(),
+            "3" => new GameTitleLinearSearchStrategy(),
             _ => throw new ValidationException("Invalid search option.")
         };
         var results = _games.Search(query, strategy).ToList();
@@ -152,16 +154,22 @@ public class ConsoleUI
 
     private void SortGames()
     {
-        Console.WriteLine("1. Title A→Z");
-        Console.WriteLine("2. Rating high→low");
+        Console.WriteLine("1. Title A->Z (LINQ built-in)");
+        Console.WriteLine("2. Rating high->low (LINQ built-in)");
+        Console.WriteLine("3. Title A->Z (manual bubble sort)");
+        Console.WriteLine("4. Rating high->low (manual bubble sort)");
         Console.Write("Choice: "); var c = Console.ReadLine();
         ISortStrategy<Game> strategy = c switch
         {
             "1" => new GameTitleAscSort(),
             "2" => new GameRatingDescSort(),
+            "3" => new GameTitleBubbleSortStrategy(),
+            "4" => new ManualRatingBubbleSortAdapter(),
             _ => throw new ValidationException("Invalid sort option.")
         };
-        foreach (var g in _games.Sort(strategy)) Console.WriteLine(g);
+        var results = _games.Sort(strategy).ToList();
+        foreach (var g in results) Console.WriteLine(g);
+        Console.WriteLine($"Sorted {results.Count} games using {(c == "1" || c == "2" ? "LINQ" : "manual bubble sort")}.");
     }
 
     private void PlayersMenu()
@@ -244,14 +252,16 @@ public class ConsoleUI
 
     private void SearchPlayers()
     {
-        Console.WriteLine("1. Search by name");
-        Console.WriteLine("2. Search by minimum level");
+        Console.WriteLine("1. Search by name (LINQ)");
+        Console.WriteLine("2. Search by minimum level (LINQ)");
+        Console.WriteLine("3. Search by ID (manual linear search)");
         Console.Write("Choice: "); var c = Console.ReadLine();
         Console.Write("Query: "); var query = Console.ReadLine() ?? "";
         ISearchStrategy<Player> strategy = c switch
         {
             "1" => new PlayerNameSearch(),
             "2" => new PlayerMinLevelSearch(),
+            "3" => new PlayerIdLinearSearchStrategy(),
             _ => throw new ValidationException("Invalid search option.")
         };
         var results = _players.Search(query, strategy).ToList();
@@ -261,13 +271,15 @@ public class ConsoleUI
 
     private void SortPlayers()
     {
-        Console.WriteLine("1. Name A→Z");
-        Console.WriteLine("2. Level high→low");
+        Console.WriteLine("1. Name A->Z (LINQ built-in)");
+        Console.WriteLine("2. Level high->low (LINQ built-in)");
+        Console.WriteLine("3. Name A->Z (manual bubble sort)");
         Console.Write("Choice: "); var c = Console.ReadLine();
         ISortStrategy<Player> strategy = c switch
         {
             "1" => new PlayerNameAscSort(),
             "2" => new PlayerLevelDescSort(),
+            "3" => new PlayerNameBubbleSortStrategy(),
             _ => throw new ValidationException("Invalid sort option.")
         };
         foreach (var p in _players.Sort(strategy)) Console.WriteLine(p);
