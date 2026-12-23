@@ -31,3 +31,18 @@
 - Removed # prefix from ID display in Game, Player, PlayerStat ToString()
 - Cleaned repo: removed .DS_Store and duplicate solution files from git
 - Verified build and 19/19 tests passing
+
+## 2025-12-23 (Day 2) — 3.5h
+- Created src/GameLibraryManager/Algorithms/ManualAlgorithms.cs with:
+  * Bubble Sort for Games by Title (O(n²))
+  * Bubble Sort for Games by Rating desc
+  * Bubble Sort for Players by Name
+  * Linear Search for Games by Title (case-insensitive)
+  * Linear Search for Player by Id
+  * Linear Search for Game by Id
+- Created ManualStrategies.cs with 4 strategy adapters (GameTitleBubbleSortStrategy,
+  PlayerNameBubbleSortStrategy, GameTitleLinearSearchStrategy, PlayerIdLinearSearchStrategy)
+- Updated ConsoleUI search/sort menus to offer Manual vs LINQ comparison
+- Added 4 unit tests comparing manual bubble sort output to LINQ OrderBy
+- Total 23 tests passing
+- Verified in app: manual bubble sort matches LINQ, manual linear search finds games by title
