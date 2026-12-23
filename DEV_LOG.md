@@ -46,3 +46,8 @@
 - Added 4 unit tests comparing manual bubble sort output to LINQ OrderBy
 - Total 23 tests passing
 - Verified in app: manual bubble sort matches LINQ, manual linear search finds games by title
+
+## 2025-12-23 (Day 2 cont.) — 0.5h
+- Wired manual sort/search strategies into ConsoleUI menus (LINQ vs manual options)
+- Restored root GameLibraryManager.sln after cleanup
+- Build succeeded, 23 tests passing
