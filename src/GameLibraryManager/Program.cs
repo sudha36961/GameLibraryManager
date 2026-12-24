@@ -11,6 +11,7 @@ var statsRepo = new JsonRepository<PlayerStat>(Path.Combine(dataDir, "playerstat
 var gameService = new GameService(gamesRepo);
 var playerService = new PlayerService(playersRepo);
 var statService = new PlayerStatService(statsRepo, playersRepo, gamesRepo);
+var reportService = new ReportService(playersRepo, gamesRepo, statsRepo);
 
-var ui = new ConsoleUI(gameService, playerService, statService);
+var ui = new ConsoleUI(gameService, playerService, statService, reportService);
 ui.Run();

@@ -51,3 +51,9 @@
 - Wired manual sort/search strategies into ConsoleUI menus (LINQ vs manual options)
 - Restored root GameLibraryManager.sln after cleanup
 - Build succeeded, 23 tests passing
+
+## 2025-12-24 (Day 3) — 3.5h
+- Added ReportService: TopPlayersByHours, TopScores, TopGamesByRating
+- Added Reports menu (option 4) to ConsoleUI
+- Added 3 unit tests for ReportService -> 26 tests passing
+- Verified reports end-to-end with multiple players, sessions, scores

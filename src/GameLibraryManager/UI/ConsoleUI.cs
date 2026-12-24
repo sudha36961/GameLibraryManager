@@ -11,10 +11,11 @@ public class ConsoleUI
     private readonly GameService _games;
     private readonly PlayerService _players;
     private readonly PlayerStatService _stats;
+    private readonly ReportService _reports;
 
-    public ConsoleUI(GameService games, PlayerService players, PlayerStatService stats)
+    public ConsoleUI(GameService games, PlayerService players, PlayerStatService stats, ReportService reports)
     {
-        _games = games; _players = players; _stats = stats;
+        _games = games; _players = players; _stats = stats; _reports = reports;
     }
 
     public void Run()
@@ -26,6 +27,7 @@ public class ConsoleUI
             Console.WriteLine("1. Games menu");
             Console.WriteLine("2. Players menu");
             Console.WriteLine("3. Play sessions menu");
+            Console.WriteLine("4. Reports menu");
             Console.WriteLine("0. Exit");
             Console.Write("Select: ");
             var choice = Console.ReadLine();
@@ -37,6 +39,7 @@ public class ConsoleUI
                     case "1": GamesMenu(); break;
                     case "2": PlayersMenu(); break;
                     case "3": PlaySessionsMenu(); break;
+                    case "4": ReportsMenu(); break;
                     case "0": return;
                     default: Console.WriteLine("Invalid choice."); Pause(); break;
                 }
@@ -342,6 +345,44 @@ public class ConsoleUI
         var list = _stats.GetByPlayer(playerId).ToList();
         if (list.Count == 0) { Console.WriteLine("No sessions for that player."); return; }
         foreach (var s in list) Console.WriteLine(s);
+    }
+
+    private void ReportsMenu()
+    {
+        while (true)
+        {
+            Console.Clear();
+            Console.WriteLine("--- REPORTS ---");
+            Console.WriteLine("1. Top players by hours");
+            Console.WriteLine("2. Top scores");
+            Console.WriteLine("3. Top games by rating");
+            Console.WriteLine("0. Back");
+            Console.Write("Select: ");
+            var choice = Console.ReadLine();
+
+            try
+            {
+                switch (choice)
+                {
+                    case "1":
+                        foreach (var r in _reports.TopPlayersByHours())
+                            Console.WriteLine($"{r.PlayerId} {r.PlayerName} - {r.TotalHours:F1}h ({r.Sessions} sessions)");
+                        break;
+                    case "2":
+                        foreach (var r in _reports.TopScores())
+                            Console.WriteLine($"{r.PlayerName} scored {r.Score} on {r.GameTitle} at {r.PlayedAt:yyyy-MM-dd}");
+                        break;
+                    case "3":
+                        foreach (var g in _reports.TopGamesByRating())
+                            Console.WriteLine(g);
+                        break;
+                    case "0": return;
+                    default: Console.WriteLine("Invalid choice."); break;
+                }
+            }
+            catch (AppException ex) { Console.WriteLine($"[ERROR] {ex.Message}"); }
+            Pause();
+        }
     }
 
     private static void Pause()
