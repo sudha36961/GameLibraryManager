@@ -57,3 +57,10 @@
 - Added Reports menu (option 4) to ConsoleUI
 - Added 3 unit tests for ReportService -> 26 tests passing
 - Verified reports end-to-end with multiple players, sessions, scores
+
+## 2025-12-26 (Day 4) — 3.5h
+- Added CsvExportService (games, players, sessions, top players, top scores)
+- Wired CsvExportService into Program.cs and ConsoleUI
+- Added Reports & Export menu option 4 to export all CSVs
+- Added 3 unit tests for CsvExportService -> 29 tests passing
+- Verified reports/*.csv generated at runtime

@@ -12,6 +12,7 @@ var gameService = new GameService(gamesRepo);
 var playerService = new PlayerService(playersRepo);
 var statService = new PlayerStatService(statsRepo, playersRepo, gamesRepo);
 var reportService = new ReportService(playersRepo, gamesRepo, statsRepo);
+var csvService = new CsvExportService(gamesRepo, playersRepo, statsRepo, reportService);
 
-var ui = new ConsoleUI(gameService, playerService, statService, reportService);
+var ui = new ConsoleUI(gameService, playerService, statService, reportService, csvService);
 ui.Run();

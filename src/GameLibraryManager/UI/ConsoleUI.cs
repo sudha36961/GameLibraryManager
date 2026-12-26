@@ -12,10 +12,12 @@ public class ConsoleUI
     private readonly PlayerService _players;
     private readonly PlayerStatService _stats;
     private readonly ReportService _reports;
+    private readonly CsvExportService _csv;
 
-    public ConsoleUI(GameService games, PlayerService players, PlayerStatService stats, ReportService reports)
+    public ConsoleUI(GameService games, PlayerService players, PlayerStatService stats,
+                     ReportService reports, CsvExportService csv)
     {
-        _games = games; _players = players; _stats = stats; _reports = reports;
+        _games = games; _players = players; _stats = stats; _reports = reports; _csv = csv;
     }
 
     public void Run()
@@ -27,7 +29,7 @@ public class ConsoleUI
             Console.WriteLine("1. Games menu");
             Console.WriteLine("2. Players menu");
             Console.WriteLine("3. Play sessions menu");
-            Console.WriteLine("4. Reports menu");
+            Console.WriteLine("4. Reports & Export menu");
             Console.WriteLine("0. Exit");
             Console.Write("Select: ");
             var choice = Console.ReadLine();
@@ -352,10 +354,11 @@ public class ConsoleUI
         while (true)
         {
             Console.Clear();
-            Console.WriteLine("--- REPORTS ---");
+            Console.WriteLine("--- REPORTS & EXPORT ---");
             Console.WriteLine("1. Top players by hours");
             Console.WriteLine("2. Top scores");
             Console.WriteLine("3. Top games by rating");
+            Console.WriteLine("4. Export all reports to CSV");
             Console.WriteLine("0. Back");
             Console.Write("Select: ");
             var choice = Console.ReadLine();
@@ -375,6 +378,12 @@ public class ConsoleUI
                     case "3":
                         foreach (var g in _reports.TopGamesByRating())
                             Console.WriteLine(g);
+                        break;
+                    case "4":
+                        var outDir = Path.Combine(AppContext.BaseDirectory, "reports");
+                        var files = _csv.ExportAll(outDir);
+                        Console.WriteLine($"Exported {files.Count} CSV files to:\n{outDir}");
+                        foreach (var f in files) Console.WriteLine($"  - {Path.GetFileName(f)}");
                         break;
                     case "0": return;
                     default: Console.WriteLine("Invalid choice."); break;
